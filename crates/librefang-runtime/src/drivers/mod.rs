@@ -14,6 +14,7 @@ pub mod fallback;
 pub mod gemini;
 pub mod gemini_cli;
 pub mod openai;
+pub mod opencode;
 pub mod qwen_code;
 pub mod token_rotation;
 pub mod vertex_ai;
@@ -113,6 +114,8 @@ pub enum ApiFormat {
     Gemini,
     /// Claude Code CLI subprocess.
     ClaudeCode,
+    /// OpenCode CLI subprocess.
+    OpenCode,
     /// Qwen Code CLI subprocess.
     QwenCode,
     /// Gemini CLI subprocess.
@@ -406,6 +409,16 @@ static PROVIDER_REGISTRY: &[ProviderEntry] = &[
         hidden: false,
     },
     ProviderEntry {
+        name: "opencode",
+        aliases: &[],
+        base_url: "",
+        api_key_env: "",
+        key_required: false,
+        api_format: ApiFormat::OpenCode,
+        alt_api_key_env: None,
+        hidden: false,
+    },
+    ProviderEntry {
         name: "qwen-code",
         aliases: &[],
         base_url: "",
@@ -680,6 +693,10 @@ fn create_driver_from_entry(
             config.skip_permissions,
             config.message_timeout_secs,
         ))),
+        ApiFormat::OpenCode => Ok(Arc::new(opencode::OpenCodeDriver::new(
+            config.base_url.clone(),
+            config.skip_permissions,
+        ))),
         ApiFormat::QwenCode => Ok(Arc::new(qwen_code::QwenCodeDriver::new(
             config.base_url.clone(),
             config.skip_permissions,
@@ -808,7 +825,7 @@ pub fn create_driver(config: &DriverConfig) -> Result<Arc<dyn LlmDriver>, LlmErr
             "Unknown provider '{}'. Supported: anthropic, chatgpt, gemini, openai, groq, openrouter, \
              deepseek, deepinfra, together, mistral, fireworks, ollama, vllm, lmstudio, perplexity, \
              cohere, ai21, cerebras, sambanova, huggingface, xai, replicate, github-copilot, \
-             chutes, venice, azure-openai, vertex-ai, nvidia-nim, codex, claude-code, qwen-code, \
+             chutes, venice, azure-openai, vertex-ai, nvidia-nim, codex, claude-code, opencode, qwen-code, \
              gemini-cli, codex-cli, aider, qwen, minimax, zhipu. \
              Or set base_url for a custom OpenAI-compatible endpoint.",
             provider
@@ -895,6 +912,7 @@ pub fn known_providers() -> Vec<&'static str> {
 pub fn cli_provider_available(name: &str) -> bool {
     match name {
         "claude-code" => claude_code::claude_code_available(),
+        "opencode" => opencode::opencode_available(),
         "qwen-code" => qwen_code::qwen_code_available(),
         "gemini-cli" => gemini_cli::gemini_cli_available(),
         "codex-cli" => codex_cli::codex_cli_available(),
@@ -907,7 +925,7 @@ pub fn cli_provider_available(name: &str) -> bool {
 pub fn is_cli_provider(name: &str) -> bool {
     matches!(
         name,
-        "claude-code" | "qwen-code" | "gemini-cli" | "codex-cli" | "aider"
+        "claude-code" | "opencode" | "qwen-code" | "gemini-cli" | "codex-cli" | "aider"
     )
 }
 
@@ -1016,6 +1034,7 @@ mod tests {
         assert!(providers.contains(&"deepinfra"));
         assert!(providers.contains(&"chutes"));
         assert!(providers.contains(&"claude-code"));
+        assert!(providers.contains(&"opencode"));
         assert!(providers.contains(&"qwen-code"));
         assert!(providers.contains(&"gemini-cli"));
         assert!(providers.contains(&"codex-cli"));
@@ -1023,7 +1042,7 @@ mod tests {
         assert!(providers.contains(&"azure-openai"));
         assert!(providers.contains(&"vertex-ai"));
         assert!(providers.contains(&"nvidia-nim"));
-        assert_eq!(providers.len(), 42);
+        assert_eq!(providers.len(), 43);
     }
 
     #[test]

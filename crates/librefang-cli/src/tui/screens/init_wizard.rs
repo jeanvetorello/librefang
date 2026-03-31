@@ -181,6 +181,13 @@ const PROVIDERS: &[ProviderInfo] = &[
         hint: "no API key",
     },
     ProviderInfo {
+        name: "opencode",
+        display: "OpenCode",
+        env_var: "",
+        needs_key: false,
+        hint: "no API key",
+    },
+    ProviderInfo {
         name: "ollama",
         display: "Ollama",
         env_var: "OLLAMA_API_KEY",
@@ -376,8 +383,8 @@ impl State {
         self.provider_order.clear();
         let gemini_via_google = std::env::var("GOOGLE_API_KEY").is_ok();
         for (i, p) in PROVIDERS.iter().enumerate() {
-            let detected = if p.name == "claude-code" {
-                librefang_runtime::drivers::claude_code::claude_code_available()
+            let detected = if librefang_runtime::drivers::is_cli_provider(p.name) {
+                librefang_runtime::drivers::cli_provider_available(p.name)
             } else {
                 (!p.env_var.is_empty() && std::env::var(p.env_var).is_ok())
                     || (p.name == "gemini" && gemini_via_google)
@@ -387,8 +394,8 @@ impl State {
             }
         }
         for (i, p) in PROVIDERS.iter().enumerate() {
-            let detected = if p.name == "claude-code" {
-                librefang_runtime::drivers::claude_code::claude_code_available()
+            let detected = if librefang_runtime::drivers::is_cli_provider(p.name) {
+                librefang_runtime::drivers::cli_provider_available(p.name)
             } else {
                 (!p.env_var.is_empty() && std::env::var(p.env_var).is_ok())
                     || (p.name == "gemini" && gemini_via_google)
@@ -443,8 +450,8 @@ impl State {
 
     fn is_provider_detected(&self, prov_idx: usize) -> bool {
         let p = &PROVIDERS[prov_idx];
-        if p.name == "claude-code" {
-            return librefang_runtime::drivers::claude_code::claude_code_available();
+        if librefang_runtime::drivers::is_cli_provider(p.name) {
+            return librefang_runtime::drivers::cli_provider_available(p.name);
         }
         (!p.env_var.is_empty() && std::env::var(p.env_var).is_ok())
             || (p.name == "gemini" && std::env::var("GOOGLE_API_KEY").is_ok())
@@ -1818,7 +1825,7 @@ fn draw_provider(f: &mut Frame, area: Rect, state: &mut State) {
                 Span::styled("  ", Style::default())
             };
             let name_span = Span::raw(format!("{:<14}", p.display));
-            let hint_text = if p.name == "claude-code" {
+            let hint_text = if librefang_runtime::drivers::is_cli_provider(p.name) {
                 if detected {
                     "CLI detected".to_string()
                 } else {

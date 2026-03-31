@@ -135,6 +135,12 @@ const PROVIDERS: &[ProviderInfo] = &[
         needs_key: false,
     },
     ProviderInfo {
+        name: "opencode",
+        env_var: "",
+        default_model: "opencode/mimo-v2-omni-free",
+        needs_key: false,
+    },
+    ProviderInfo {
         name: "ollama",
         env_var: "OLLAMA_API_KEY",
         default_model: "llama3.2",
@@ -520,8 +526,8 @@ fn draw_provider(f: &mut Frame, area: Rect, state: &mut WizardState) {
         .iter()
         .map(|&idx| {
             let p = &PROVIDERS[idx];
-            let hint = if p.name == "claude-code" {
-                if librefang_runtime::drivers::claude_code::claude_code_available() {
+            let hint = if librefang_runtime::drivers::is_cli_provider(p.name) {
+                if librefang_runtime::drivers::cli_provider_available(p.name) {
                     "CLI detected".to_string()
                 } else {
                     "no API key needed".to_string()
