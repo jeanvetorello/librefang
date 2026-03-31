@@ -1,0 +1,22 @@
+services:
+  librefang:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: librefang:local
+    container_name: librefang
+    restart: unless-stopped
+    ports:
+      - "4545:4545"
+    environment:
+      LIBREFANG_HOME: /home/librefang/.librefang
+      RUST_LOG: info
+    volumes:
+      - librefang_data:/home/librefang/.librefang
+    command: >
+      sh -lc "librefang init --quick &&
+      librefang config set api_listen 0.0.0.0:4545 &&
+      exec librefang start --foreground"
+
+volumes:
+  librefang_data:
